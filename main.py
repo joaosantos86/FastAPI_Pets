@@ -3,6 +3,7 @@ import logging
 from fastapi import FastAPI, HTTPException, Path, Query, Request
 from fastapi.responses import JSONResponse
 from mysql.connector import Error as MySQLError
+from psycopg import Error as PostgreSQLError
 
 from database import executar_sql
 
@@ -10,8 +11,9 @@ app = FastAPI(title="API de pets e tutores — Projeto Integrador II")
 
 
 @app.exception_handler(MySQLError)
-def erro_de_banco(request: Request, exc: MySQLError):
-    logging.getLogger("uvicorn.error").error("Erro no MySQL: %s", exc)
+@app.exception_handler(PostgreSQLError)
+def erro_de_banco(request: Request, exc: MySQLError | PostgreSQLError):
+    logging.getLogger("uvicorn.error").error("Erro no banco de dados: %s", exc)
     return JSONResponse(
         status_code=500,
         content={"detail": "Não foi possível acessar o banco de dados."},
