@@ -35,6 +35,25 @@ def executar_sql(sql, parametros=()):
             return cursor.fetchall()
 
 
+def executar_alteracao(sql, parametros, *, retornar_id=False):
+    if database_url := os.environ.get("DATABASE_URL"):
+        with psycopg.connect(database_url) as conexao:
+            if retornar_id:
+                registro = conexao.execute(f"{sql} RETURNING id", parametros).fetchone()
+                return registro[0] if registro else None
+            return conexao.execute(sql, parametros).rowcount
+
+    with closing(criar_conexao()) as conexao:
+        with closing(conexao.cursor()) as cursor:
+            cursor.execute(sql, parametros)
+            if retornar_id:
+                resultado = cursor.lastrowid if cursor.rowcount else None
+            else:
+                resultado = cursor.rowcount
+            conexao.commit()
+            return resultado
+
+
 if __name__ == "__main__":
     schema = Path(__file__).with_name("schema_postgresql.sql").read_text(encoding="utf-8")
     with psycopg.connect(os.environ["DATABASE_URL"]) as conexao:
